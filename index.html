@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Xarajatlarim</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+<style>
+  :root{
+    --bg: var(--tg-theme-bg-color, #0f1115);
+    --card: var(--tg-theme-secondary-bg-color, #1a1d24);
+    --text: var(--tg-theme-text-color, #f2f4f8);
+    --muted: var(--tg-theme-hint-color, #8b93a3);
+    --accent: var(--tg-theme-button-color, #5b6cff);
+    --accent-text: var(--tg-theme-button-text-color, #fff);
+    --green:#22c38e; --red:#ff5a6a; --amber:#f5a524;
+    --line: color-mix(in srgb, var(--muted) 18%, transparent);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;padding:16px 14px 40px;max-width:560px;margin:0 auto}
+  .num{font-variant-numeric:tabular-nums}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .month{font-weight:700;font-size:17px}
+  .chip{background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
+  .chip b{color:var(--text);font-weight:600}
+  .hero{background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#a855f7));color:var(--accent-text);border-radius:22px;padding:20px 20px 18px;margin-bottom:12px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.08)}
+  .hero .lbl{opacity:.85;font-size:13px}
+  .hero .big{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:2px 0 10px}
+  .hero .big small{font-size:16px;font-weight:600;opacity:.8}
+  .hero .row{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:rgba(255,255,255,.16);border-radius:10px;padding:6px 10px;font-size:12.5px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .kpi{background:var(--card);border-radius:16px;padding:12px}
+  .kpi .l{font-size:12px;color:var(--muted)}
+  .kpi .v{font-size:16px;font-weight:700;margin-top:2px}
+  .card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px}
+  .card h3{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .card h3 span{font-size:12px;font-weight:500;color:var(--muted)}
+  .donut-wrap{display:flex;gap:10px;align-items:center}
+  .donut{position:relative;width:36%;min-width:118px;aspect-ratio:1;flex:none}
+  .donut .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  .donut .c b{font-size:18px}.donut .c small{color:var(--muted);font-size:11px}
+  .legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+  .lg{display:flex;align-items:center;gap:8px;padding:6px 6px;border-radius:10px;cursor:pointer;font-size:13.5px}
+  .lg.active{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+  .lg i{width:10px;height:10px;border-radius:3px;flex:none}
+  .lg .n{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lg .p{color:var(--muted);font-size:12.5px;white-space:nowrap}
+  .delta{font-size:11px;margin-left:4px}
+  .up{color:var(--red)}.down{color:var(--green)}
+  .lim{margin-bottom:12px}.lim:last-child{margin-bottom:0}
+  .lim .t{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px}
+  .lim .t span{color:var(--muted);font-size:12.5px}
+  .bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar>div{height:100%;border-radius:99px;transition:width .6s ease}
+  .lim .hint{font-size:12px;color:var(--muted);margin-top:5px}
+  .chart-box{position:relative}
+  .chart-box svg{display:block;width:100%;height:auto;overflow:visible}
+  .chart-box text{fill:var(--muted);font-size:10px}
+  .tip{font-size:12.5px;color:var(--text);min-height:18px;margin:-4px 0 6px}
+  .seg{cursor:pointer;transition:opacity .2s}
+  .lgd{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--muted);margin-top:6px}
+  .lgd i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+  .search{width:100%;background:var(--bg);border:none;border-radius:12px;padding:10px 12px;color:var(--text);font-size:14px;margin-bottom:10px;outline:none}
+  .filter{display:none;align-items:center;gap:8px;font-size:13px;margin-bottom:10px}
+  .filter button{background:var(--accent);color:var(--accent-text);border:none;border-radius:99px;padding:4px 10px;font-size:12px}
+  .day{font-size:12px;color:var(--muted);margin:14px 0 4px;display:flex;justify-content:space-between}
+  .day:first-child{margin-top:0}
+  .tx{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .tx:last-child{border-bottom:none}
+  .ico{width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+  .tx .m{flex:1;min-width:0}
+  .tx .m b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .m small{color:var(--muted);font-size:12px}
+  .tx .a{font-weight:700;font-size:14px;white-space:nowrap}
+  .more{width:100%;margin-top:10px;background:none;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px;font-size:13px}
+  .empty{text-align:center;color:var(--muted);padding:60px 20px}
+  .empty b{display:block;font-size:40px;margin-bottom:10px}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+try { tg.ready(); tg.expand(); } catch(e){}
+
+const PALETTE = ["#5b6cff","#22c38e","#f5a524","#ff5a6a","#14b8d4","#a855f7","#ec4899","#84cc16","#f97316","#64748b","#2dd4bf","#eab308"];
+const ICONS = {"Ovqat":"🍽","Transport":"🚕","Aloqa va internet":"📶","Kommunal":"💡","Reklama va ish":"📣",
+  "Obunalar":"🔁","Xaridlar":"🛍","Sog'liq":"💊","O'tkazmalar":"↔️","Naqd yechish":"🏧","Kirim":"💰","Boshqa":"•"};
+const MONTHS = ["Yanvar","Fevral","Mart","Aprel","May","Iyun","Iyul","Avgust","Sentabr","Oktabr","Noyabr","Dekabr"];
+
+const fmt = n => Math.round(n).toLocaleString("ru-RU").replace(/ /g," ");
+const short = n => n>=1e6 ? (n/1e6).toFixed(n>=1e7?0:1).replace(".0","")+" mln" : n>=1e3 ? Math.round(n/1e3)+"k" : String(Math.round(n));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- ma'lumotni olish: URL # -> saqlangan nusxa ----------
+function decode(str){
+  const b64 = str.replace(/-/g,"+").replace(/_/g,"/") + "===".slice((str.length+3)%4);
+  const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return JSON.parse(pako.inflateRaw(bin, {to:"string"}));
+}
+function saveCopy(hash){
+  try { localStorage.setItem("xarajat", hash); } catch(e){}
+  try {
+    const cs = tg?.CloudStorage; if (!cs) return;
+    const parts = hash.match(/.{1,4000}/g) || [];
+    cs.setItem("n", String(parts.length));
+    parts.forEach((p,i) => cs.setItem("p"+i, p));
+  } catch(e){}
+}
+function loadCopy(){
+  return new Promise(resolve => {
+    let local = null; try { local = localStorage.getItem("xarajat"); } catch(e){}
+    const cs = tg?.CloudStorage;
+    if (!cs || !tg.initData) return resolve(local);
+    try {
+      cs.getItem("n", (err, n) => {
+        n = parseInt(n); if (err || !n) return resolve(local);
+        cs.getItems(Array.from({length:n},(_,i)=>"p"+i), (e2, vals) => {
+          if (e2 || !vals) return resolve(local);
+          resolve(Array.from({length:n},(_,i)=>vals["p"+i]||"").join("") || local);
+        });
+      });
+    } catch(e){ resolve(local); }
+  });
+}
+
+async function start(){
+  const m = location.hash.match(/d=([A-Za-z0-9_-]+)/);
+  let hash = m ? m[1] : null;
+  if (hash) { saveCopy(hash); history.replaceState(null,"",location.pathname); }
+  else hash = await loadCopy();
+  if (!hash) return renderEmpty();
+  try { render(decode(hash)); } catch(e){ console.error(e); renderEmpty(); }
+}
+
+function renderEmpty(){
+  document.getElementById("app").innerHTML =
+    `<div class="empty"><b>📭</b>Ma'lumot yo'q.<br>Botda <b style="display:inline;font-size:inherit">📱 Ilova</b> tugmasini bosib oching.</div>`;
+}
+
+// ---------- asosiy chizish ----------
+let D, filterCat = null, query = "", shown = 40, charts = [];
+
+function render(data){
+  D = data;
+  const [y, mo] = D.m.split("-").map(Number);
+  const now = new Date();
+  const isCur = now.getFullYear()===y && now.getMonth()+1===mo;
+  const daysIn = new Date(y, mo, 0).getDate();
+  const passed = isCur ? now.getDate() : daysIn;
+
+  const exp = D.tx.filter(t=>!t[2]), inc = D.tx.filter(t=>t[2]);
+  const totExp = exp.reduce((s,t)=>s+t[3],0), totInc = inc.reduce((s,t)=>s+t[3],0);
+  const avg = totExp / Math.max(passed,1);
+  const forecast = isCur ? avg*daysIn : totExp;
+  const prevTot = D.hist.length>1 ? D.hist[D.hist.length-2][2] : 0;
+
+  // kategoriyalar
+  const byCat = {};
+  exp.forEach(t => byCat[t[4]] = (byCat[t[4]]||0) + t[3]);
+  const catList = Object.entries(byCat).map(([i,v])=>({i:+i,v})).sort((a,b)=>b.v-a.v);
+  const color = {}; catList.forEach((c,k)=> color[c.i] = PALETTE[k%PALETTE.length]);
+  const prev = Object.fromEntries(D.prev);
+
+  const fcCmp = prevTot ? (forecast-prevTot)/prevTot*100 : null;
+
+  document.getElementById("app").innerHTML = `
+    <div class="top">
+      <div class="month">${MONTHS[mo-1]} ${y}</div>
+      ${D.bal!=null ? `<div class="chip">💳 *${esc(D.card)} · <b class="num">${fmt(D.bal)}</b></div>`:""}
+    </div>
+
+    <div class="hero">
+      <div class="lbl">Shu oy chiqim</div>
+      <div class="big num">${fmt(totExp)} <small>so'm</small></div>
+      <div class="row">
+        ${isCur ? `<div class="pill">🔮 Oy oxiriga: ~${short(forecast)}</div>`:""}
+        ${fcCmp!=null ? `<div class="pill">${fcCmp>0?"📈":"📉"} O'tgan oyga nisbatan ${fcCmp>0?"+":""}${fcCmp.toFixed(0)}%</div>`:""}
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="l">Kirim</div><div class="v num" style="color:var(--green)">${short(totInc)}</div></div>
+      <div class="kpi"><div class="l">Farq</div><div class="v num" style="color:${totInc-totExp>=0?"var(--green)":"var(--red)"}">${totInc-totExp>=0?"+":"−"}${short(Math.abs(totInc-totExp))}</div></div>
+      <div class="kpi"><div class="l">Kuniga o'rtacha</div><div class="v num">${short(avg)}</div></div>
+    </div>
+
+    ${catList.length ? `
+    <div class="card">
+      <h3>Kategoriyalar <span>bosib filtrlang</span></h3>
+      <div class="donut-wrap">
+        <div class="donut"><div id="donut"></div><div class="c"><b class="num">${short(totExp)}</b><small>chiqim</small></div></div>
+        <div class="legend">${catList.map(c=>{
+          const p = prev[c.i]; const d = p ? (c.v-p)/p*100 : null;
+          return `<div class="lg" data-c="${c.i}"><i style="background:${color[c.i]}"></i>
+            <span class="n">${esc(D.cats[c.i])}</span>
+            <span class="p num">${Math.round(c.v/totExp*100)}%${d!=null&&isFinite(d)?`<span class="delta ${d>0?"up":"down"}">${d>0?"▲":"▼"}${d>=100?(c.v/p).toFixed(1)+"x":Math.abs(d).toFixed(0)+"%"}</span>`:""}</span></div>`;}).join("")}
+        </div>
+      </div>
+    </div>`:""}
+
+    ${D.lim.length ? `
+    <div class="card"><h3>🎯 Limitlar <span>${daysIn-passed} kun qoldi</span></h3>
+      ${D.lim.map(([i,l])=>{
+        const used = byCat[i]||0, p = used/l, left = l-used;
+        const col = p>=1?"var(--red)":p>=.8?"var(--amber)":"var(--green)";
+        return `<div class="lim"><div class="t"><b>${ICONS[D.cats[i]]||"•"} ${esc(D.cats[i])}</b><span class="num">${short(used)} / ${short(l)}</span></div>
+          <div class="bar"><div style="width:${Math.min(p*100,100)}%;background:${col}"></div></div>
+          <div class="hint">${left>0 ? (isCur ? `Kuniga ~${short(left/Math.max(daysIn-passed,1))} ishlatsa bo'ladi` : `${short(left)} tejaldi`) : `Limitdan ${short(-left)} oshdi`}</div></div>`;
+      }).join("")}
+    </div>`:""}
+
+    <div class="card"><h3>Kunlik chiqim <span>o'rtacha ${short(avg)}</span></h3><div class="tip" id="tip1">Ustunni bosing</div><div class="chart-box" id="daily"></div></div>
+    <div class="card"><h3>6 oylik dinamika</h3><div class="tip" id="tip2">Ustunni bosing</div><div class="chart-box" id="trend"></div><div class="lgd"><span><i style="background:#22c38e"></i>Kirim</span><span><i style="background:#ff5a6a"></i>Chiqim</span></div></div>
+
+    <div class="card"><h3>To'lovlar <span>${D.tx.length} ta</span></h3>
+      <input class="search" id="q" placeholder="🔍 Qidirish: Korzinka, taksi..." value="${esc(query)}">
+      <div class="filter" id="flt"></div>
+      <div id="list"></div>
+    </div>
+    <div class="foot">Yangilangan: ${esc(D.gen)} · yangilash uchun botda 📱 Ilova ni bosing</div>`;
+
+  // grafiklar (SVG)
+  if (catList.length) document.getElementById("donut").innerHTML = donutSVG(catList.map(c=>({v:c.v, col:color[c.i], i:c.i})), totExp);
+  document.querySelectorAll("#donut .seg").forEach(el=>el.onclick=()=>setFilter(+el.dataset.c));
+
+  const days = Array.from({length:passed},(_,i)=>i+1);
+  const perDay = days.map(d=>exp.filter(t=>t[0]===d).reduce((s,t)=>s+t[3],0));
+  const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#5b6cff";
+  document.getElementById("daily").innerHTML = barsSVG(days.map(String),
+    [perDay.map(v=>({v, col: v>avg*1.5 ? "#ff5a6a" : accent}))], avg);
+  bindTips("daily","tip1", (k)=>`${days[k]}-${MONTHS[mo-1].toLowerCase()}: <b>${fmt(perDay[k])} so'm</b>`);
+
+  const hl = D.hist.map(h=>MONTHS[+h[0].slice(5)-1].slice(0,3));
+  document.getElementById("trend").innerHTML = barsSVG(hl,
+    [D.hist.map(h=>({v:h[1], col:"#22c38e"})), D.hist.map(h=>({v:h[2], col:"#ff5a6a"}))], null);
+  bindTips("trend","tip2", (k)=>`${MONTHS[+D.hist[k][0].slice(5)-1]}: kirim <b style="color:var(--green)">${short(D.hist[k][1])}</b> · chiqim <b style="color:var(--red)">${short(D.hist[k][2])}</b>`);
+
+  document.querySelectorAll(".lg").forEach(el=>el.onclick=()=>setFilter(+el.dataset.c));
+  document.getElementById("q").oninput = e => { query = e.target.value; shown = 40; renderList(); };
+  renderList(color);
+}
+
+let colorMap = {};
+function setFilter(i){
+  filterCat = filterCat===i ? null : i; shown = 40;
+  try { tg.HapticFeedback.selectionChanged(); } catch(e){}
+  renderList();
+  document.getElementById("list").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function renderList(color){
+  if (color) colorMap = color;
+  document.querySelectorAll(".lg").forEach(el=>el.classList.toggle("active", +el.dataset.c===filterCat));
+  const flt = document.getElementById("flt");
+  flt.style.display = filterCat==null ? "none" : "flex";
+  if (filterCat!=null) { flt.innerHTML = `Filtr: <b>${esc(D.cats[filterCat])}</b> <button>✕ bekor</button>`; flt.querySelector("button").onclick=()=>setFilter(filterCat); }
+
+  const q = query.trim().toLowerCase();
+  const rows = D.tx.filter(t => (filterCat==null || t[4]===filterCat) &&
+    (!q || D.mer[t[5]].toLowerCase().includes(q) || D.cats[t[4]].toLowerCase().includes(q)));
+  const [y, mo] = D.m.split("-").map(Number);
+  let html = "", lastDay = null;
+  rows.slice(0, shown).forEach(t => {
+    if (t[0]!==lastDay){
+      lastDay = t[0];
+      const daySum = rows.filter(r=>r[0]===t[0] && !r[2]).reduce((s,r)=>s+r[3],0);
+      const wd = ["Yakshanba","Dushanba","Seshanba","Chorshanba","Payshanba","Juma","Shanba"][new Date(y,mo-1,t[0]).getDay()];
+      html += `<div class="day"><span>${t[0]}-${MONTHS[mo-1].toLowerCase()}, ${wd}</span><span class="num">${daySum?"−"+fmt(daySum):""}</span></div>`;
+    }
+    const cat = D.cats[t[4]], c = t[2] ? "#22c38e" : (colorMap[t[4]]||"#64748b");
+    html += `<div class="tx"><div class="ico" style="background:${c}22">${ICONS[cat]||"•"}</div>
+      <div class="m"><b>${esc(D.mer[t[5]])}</b><small>${esc(cat)} · ${t[1]}</small></div>
+      <div class="a num" style="color:${t[2]?"var(--green)":"var(--text)"}">${t[2]?"+":"−"}${fmt(t[3])}</div></div>`;
+  });
+  if (!rows.length) html = `<div class="empty" style="padding:24px">Hech narsa topilmadi</div>`;
+  if (rows.length > shown) html += `<button class="more" id="more">Yana ko'rsatish (${rows.length-shown})</button>`;
+  document.getElementById("list").innerHTML = html;
+  const more = document.getElementById("more");
+  if (more) more.onclick = () => { shown += 60; renderList(); };
+}
+
+// ---------- SVG grafiklar ----------
+function donutSVG(items, total){
+  const r = 40, C = 2*Math.PI*r, gap = items.length>1 ? 1.2 : 0;
+  let off = 0, out = "";
+  items.forEach(it => {
+    const len = Math.max(it.v/total*C - gap, 0.5);
+    out += `<circle class="seg" pointer-events="stroke" data-c="${it.i}" cx="50" cy="50" r="${r}" fill="none" stroke="${it.col}" stroke-width="14"
+      stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 50 50)"/>`;
+    off += it.v/total*C;
+  });
+  return `<svg viewBox="0 0 100 100">${out}</svg>`;
+}
+
+function barsSVG(labels, series, avg){
+  const W = 320, H = 150, L = 30, B = 18, T = 6;
+  const n = labels.length, g = series.length;
+  const max = Math.max(1, ...series.flat().map(x=>x.v), avg||0) * 1.1;
+  const step = (W-L)/n, bw = Math.min(step*0.72/g, 16);
+  const y = v => T + (H-T-B) * (1 - v/max);
+  let out = "";
+  [0, .5, 1].forEach(f => { const v = max/1.1*f, yy = y(v);
+    out += `<line x1="${L}" x2="${W}" y1="${yy}" y2="${yy}" stroke="rgba(140,150,170,.15)"/>
+            <text x="${L-4}" y="${yy+3}" text-anchor="end">${f?short(v):"0"}</text>`; });
+  const every = Math.ceil(n/10);
+  labels.forEach((lab, k) => {
+    const cx = L + step*k + step/2;
+    series.forEach((s, j) => {
+      const x = cx - (bw*g)/2 + j*bw, v = s[k].v, top = y(v);
+      out += `<rect x="${x+0.5}" y="${top}" width="${bw-1}" height="${Math.max(H-B-top,0)}" rx="${Math.min(4,bw/2)}" fill="${s[k].col}"/>`;
+    });
+    out += `<rect class="hit" data-k="${k}" x="${L+step*k}" y="0" width="${step}" height="${H}" fill="transparent"/>`;
+    if (k % every === 0) out += `<text x="${cx}" y="${H-4}" text-anchor="middle">${lab}</text>`;
+  });
+  if (avg) out += `<line x1="${L}" x2="${W}" y1="${y(avg)}" y2="${y(avg)}" stroke="#f5a524" stroke-dasharray="4 3" stroke-width="1.2"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}">${out}</svg>`;
+}
+
+function bindTips(boxId, tipId, text){
+  const box = document.getElementById(boxId), tip = document.getElementById(tipId);
+  box.querySelectorAll(".hit").forEach(el => el.onclick = () => {
+    box.querySelectorAll(".hit").forEach(h=>h.setAttribute("fill","transparent"));
+    el.setAttribute("fill","rgba(140,150,170,.10)");
+    tip.innerHTML = text(+el.dataset.k);
+    try { tg.HapticFeedback.selectionChanged(); } catch(e){}
+  });
+}
+
+start();
+</script>
+</body>
+</html>
